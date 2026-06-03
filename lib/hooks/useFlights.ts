@@ -3,13 +3,12 @@
 import useSWR from 'swr'
 import { useFlightStore } from '@/lib/store/flightStore'
 import { useUIStore } from '@/lib/store/uiStore'
-import { normalizeFlights } from '@/lib/api/opensky'
+import type { Flight } from '@/lib/types/flight'
 import type { Viewport } from '@/lib/store/uiStore'
 
 function buildUrl(vp: Viewport): string {
 	const r = (n: number) => Math.round(n * 10) / 10
-	const base = 'https://opensky-network.org/api/states/all'
-	return `${base}?lamin=${r(vp.lamin)}&lamax=${r(vp.lamax)}&lomin=${r(vp.lomin)}&lomax=${r(vp.lomax)}`
+	return `/api/flights?lamin=${r(vp.lamin)}&lamax=${r(vp.lamax)}&lomin=${r(vp.lomin)}&lomax=${r(vp.lomax)}`
 }
 
 export function useFlights() {
@@ -19,11 +18,11 @@ export function useFlights() {
 
 	const key = viewport ? buildUrl(viewport) : null
 
-	const { error, isLoading } = useSWR(
+	const { error, isLoading } = useSWR<Flight[]>(
 		key,
-		(url: string) => fetch(url).then(async r => {
+		(url: string) => fetch(url).then(r => {
 			if (!r.ok) throw new Error(`HTTP ${r.status}`)
-			return normalizeFlights(await r.json())
+			return r.json()
 		}),
 		{
 			refreshInterval: 10000,
@@ -43,4 +42,3 @@ export function useFlights() {
 
 	return { error, isLoading }
 }
-
